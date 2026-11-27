@@ -1,0 +1,6 @@
+{
+  "username": "sujal",
+  "password": "123",
+  "name": "sujal",
+  "phone": 1234567895
+}

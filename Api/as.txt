@@ -1,0 +1,417 @@
+@router.put("/users/{user_id}")
+def update_user(user_id:int,user_data:UpdateUser,db:Session=Depends(get_db)):
+    
+    user=db.query(Login).filter(
+        Login.id==user_id,
+        Login.type=="user"
+    ).first()
+
+    if not user:
+        return response(
+            status=False,
+            message="User not found",
+            data="None"
+        )
+    existing_phone = db.query(Login).filter(
+        Login.phone == user_data.phone,
+        Login.id != user_id
+    ).first()
+
+    if existing_phone:
+        return response(
+            status=False,
+            message="Phone number already exists",
+            data=None,
+        )
+    try:
+        user.name=user_data.name
+        user.phone=user_data.phone
+        db.commit()
+        db.refresh(user)
+
+    except Exception as e:
+        db.rollback()
+        print("UPDATE ERROR:", repr(e))
+
+        return response(
+            status=False,
+            message="Unable to update user",
+            data=None,
+        )
+    user_data_response = UserResponse.model_validate(user).model_dump(mode="json")
+    return response(
+            status=True,
+            message="User updated successfully",
+            data=UserResponse.model_validate(user).model_dump(),
+        )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from connection.database import get_db
+from connection.security import verify_password,hash_password
+from models.table import Login
+from Schemas.login import LoginSchema, LoginResponse
+from Schemas.users import Create_users,UserResponse,UpdateUser
+from sqlalchemy import or_
+from connection.response import response
+
+
+router=APIRouter()
+
+# Create User
+@router.post("/users")
+def create_users(user: Create_users, db: Session = Depends(get_db)):
+
+    # Check username
+    existing_user = db.query(Login).filter(
+        Login.username == user.username
+    ).first()
+
+    if existing_user:
+        return response(
+            status=False,
+            message="Username already exists",
+            data=None,
+        )
+
+    # Check phone number
+    existing_phone = db.query(Login).filter(
+        Login.phone == user.phone
+    ).first()
+
+    if existing_phone:
+        return response(
+            status=False,
+            message="Phone number already exists",
+            data=None,
+        )
+
+    new_user = Login(
+        username=user.username,
+        password=hash_password(user.password),
+        name=user.name,
+        phone=user.phone,
+        type="user"
+    )
+
+    try:
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+
+    except Exception as e:
+        db.rollback()
+        print("CREATE ERROR:", repr(e))
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create user"
+        )
+
+    return response(
+        status=True,
+        message="User created successfully",
+        data=LoginResponse.model_validate(new_user).model_dump(mode="json"),
+    )
+
+
+
+@router.get("/users")
+def fetch_users(db:Session=Depends(get_db)):
+    users=db.query(Login).filter(
+        Login.type=="user"
+    ).order_by(Login.id.asc()).all()
+
+    return response(
+        status=True,
+        message="Users Fetched successfully",
+        data=[UserResponse.model_validate(user).model_dump()
+            for user in users]
+    )
+
+
+
+@router.get("/users/{user_id}")
+def fetch_single_user(user_id:int,db:Session=Depends(get_db)):
+    user=db.query(Login).filter(
+        Login.id==user_id,
+        Login.type=="user"
+    ).first()
+
+
+    if not user:
+        return response(
+            status=False,
+            message="User not found",
+            data=None,
+        )
+    return response(
+        status=True,
+        message="User details fetched successfully",
+        data=UserResponse.model_validate(user).model_dump(),
+    )
+
+
+@router.delete("/users/{user_id}")
+def delete_user(user_id:int,db:Session=Depends(get_db)):
+    user=db.query(Login).filter(
+        Login.id==user_id,
+        Login.type=="user"
+    ).first()
+
+    if not user:
+        return response(
+            status=False,
+            message="User not found",
+            data=None,
+        )
+    try:
+        db.delete(user)
+        db.commit()
+
+        return response(
+            status=True,
+            message="User deleted successfully",
+        )
+    except Exception as e:
+        db.rollback()
+
+        return response(
+            status=False,
+            message="Unable to delete user",
+            data=None,
+        )
+
+
+@router.put("/users/{user_id}")
+def update_user(user_id:int,user_data:UpdateUser,db:Session=Depends(get_db)):
+    
+    user=db.query(Login).filter(
+        Login.id==user_id,
+        Login.type=="user"
+    ).first()
+
+    if not user:
+        return response(
+            status=False,
+            message="User not found",
+            data="None"
+        )
+    # existing_phone = db.query(Login).filter(
+    #     Login.phone == user_data.phone,
+    #     Login.id != user_id
+    # ).first()
+
+    # if existing_phone:
+    #     return response(
+    #         status=False,
+    #         message="Phone number already exists",
+    #         data=None,
+    #     )
+    try:
+        user.name=user_data.name
+        user.phone=user_data.phone
+        db.commit()
+        db.refresh(user)
+
+    except Exception as e:
+        db.rollback()
+        print("UPDATE ERROR:", repr(e))
+
+        return response(
+            status=False,
+            message="Unable to update user",
+            data=None,
+        )
+    user_data_response = UserResponse.model_validate(user).model_dump(mode="json")
+    return response(
+            status=True,
+            message="User updated successfully",
+            data=UserResponse.model_validate(user).model_dump(),
+        )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@router.put("/users/{user_id}")
+def update_user(user_id:int,user_data:UpdateUser,db:Session=Depends(get_db)):
+    
+    user=db.query(Login).filter(
+        Login.id==user_id,
+        Login.type=="user"
+    ).first()
+
+    if not user:
+        return response(
+            status=False,
+            message="User not found",
+            data="None"
+        )
+    # existing_phone = db.query(Login).filter(
+    #     Login.phone == user_data.phone,
+    #     Login.id != user_id
+    # ).first()
+
+    # if existing_phone:
+    #     return response(
+    #         status=False,
+    #         message="Phone number already exists",
+    #         data=None,
+    #     )
+    try:
+        user.name=user_data.name
+        user.phone=user_data.phone
+        db.commit()
+        db.refresh(user)
+
+    except Exception as e:
+        db.rollback()
+        print("UPDATE ERROR:", repr(e))
+
+        return response(
+            status=False,
+            message="Unable to update user",
+            data=None,
+        )
+    user_data_response = UserResponse.model_validate(user).model_dump(mode="json")
+    return response(
+            status=True,
+            message="User updated successfully",
+            data=UserResponse.model_validate(user).model_dump(),
+        )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# IF WE UPDATE PARTIALLY SO THIS WOULD BE A PATH ROUTE
+# @router.put("/users/{user_id}")
+# def update_user(user_id: int,user_data: UpdateUser,db: Session = Depends(get_db)):
+#     conditions = [
+#         (Login.id == user_id) & (Login.type == "user")
+#     ]
+
+#     if user_data.phone is not None:
+#         conditions.append(
+#             (Login.phone == user_data.phone) & (Login.id != user_id)
+#         )
+
+#     records = db.query(Login).filter(or_(*conditions)).all()
+
+#     user = None
+
+#     for r in records:
+#         if r.id == user_id and r.type == "user":
+#             user = r
+#             break
+
+#     if not user:
+#         return response(
+#             status=False,
+#             message="User not found",
+#             data=None
+#         )
+
+#     existing_phone = None
+
+#     for r in records:
+#         if (
+#             user_data.phone is not None
+#             and r.id != user_id
+#             and r.phone == user_data.phone
+#         ):
+#             existing_phone = r
+#             break
+
+#     if existing_phone:
+#         return response(
+#             status=False,
+#             message="Phone number already exists",
+#             data=None
+#         )
+
+#     if user_data.name is None and user_data.phone is None:
+#         return response(
+#             status=False,
+#             message="Please provide at least one field to update",
+#             data=None
+#         )
+
+#     try:
+#         if user_data.name is not None:
+#             user.name = user_data.name
+
+#         if user_data.phone is not None:
+#             user.phone = user_data.phone
+
+#         db.commit()
+
+#     except Exception as e:
+#         db.rollback()
+#         print("UPDATE ERROR:", str(e))
+
+#         return response(
+#             status=False,
+#             message="Unable to update user",
+#             data=None,
+#             status_code=500
+#         )
+
+#     user_data_response = UserResponse.model_validate(user).model_dump(mode="json")
+
+#     return response(
+#         status=True,
+#         message="User updated successfully",
+#         data=user_data_response
+#     )
+
+
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxZjU3NWNhZC1kYmNiLTQ5YzUtYTNhNi05ZTI1ZjkyZjBlMjUiLCJyb2xlIjoidXNlciIsImV4cCI6MTc5NTYwNDAxMH0.ij2QkecfXE_FknB8Q53Hd122-kfyoh_OAhkENf4YiTg
+
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OTY4OGY4Yy03YjcxLTQ4NTMtYmRjMy1mODY2OWVkYjNjOTEiLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE3OTU2MDQwOTZ9.y0S527P7eq8klJEuzXgNXk3k549BmByaYg4QqQJ7vW0
