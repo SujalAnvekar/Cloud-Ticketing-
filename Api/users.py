@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from connection.database import get_db
 from connection.security import verify_password,hash_password
-from models.table import Login
+from models.table import Login,Role
 from Schemas.login import LoginSchema, LoginResponse
 from Schemas.users import Create_users,UserResponse,UpdateUser
 from sqlalchemy import or_
@@ -30,24 +30,21 @@ def create_users(user: Create_users, db: Session = Depends(get_db),current_user:
             data=None,
         )
 
-    # Check phone number
-    # existing_phone = db.query(Login).filter(
-    #     Login.phone == user.phone
-    # ).first()
-
-    # if existing_phone:
-    #     return response(
-    #         status=False,
-    #         message="Phone number already exists",
-    #         data=None,
-    #     )
+    user_role = db.query(Role).filter(Role.role == "user").first()
+    if not user_role:
+        return response(
+            status=False,
+            message="User role not found",
+            data=None,
+        )
 
     new_user = Login(
         username=user.username,
         password=hash_password(user.password),
         name=user.name,
         phone=user.phone,
-        type="user"
+        type="user",
+        role_id=user_role.id
     )
 
     try:
@@ -58,32 +55,17 @@ def create_users(user: Create_users, db: Session = Depends(get_db),current_user:
     except Exception as e:
         db.rollback()
         print("CREATE ERROR:", repr(e))
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to create user"
-        )
+        return response(
+        status=False,
+        message="Unable to create users",
+        data=None,
+    )
 
     return response(
         status=True,
         message="User created successfully",
         data=LoginResponse.model_validate(new_user).model_dump(mode="json"),
     )
-
-
-
-# @router.get("/users")
-# def fetch_users(db:Session=Depends(get_db),current_user: Login = Depends(require_admin)):
-#     users=db.query(Login).filter(
-#         Login.type=="user",
-#         Login.is_active == True
-#     ).order_by(Login.id.asc()).all()
-
-#     return response(
-#         status=True,
-#         message="Users Fetched successfully",
-#         data=[UserResponse.model_validate(user).model_dump(mode="json")
-#             for user in users]
-#     )
 
 @router.get("/users")
 def fetch_users(
@@ -189,8 +171,8 @@ def delete_user(user_id:UUID,db:Session=Depends(get_db),current_user:Login=Depen
 def update_user(user_id: UUID,user_data: UpdateUser,db: Session = Depends(get_db),current_user:Login=Depends(require_admin)):
     user = db.query(Login).filter(
         Login.id == user_id,
-        Login.type == "user",
-        Login.is_active==True
+        Login.is_active.is_(True),
+        # Login.is_active==True
         ).first()
 
     if not user:
@@ -200,12 +182,40 @@ def update_user(user_id: UUID,user_data: UpdateUser,db: Session = Depends(get_db
             data=None
         )
 
-    if user_data.name is None and user_data.phone is None:
+    if (
+        user_data.name is None
+        and user_data.phone is None
+        and user_data.role_id is None):
+
+
         return response(
             status=False,
             message="Please provide at least one field to update",
-            data=None
+            data=None,
         )
+    assigned_role = None
+    if user_data.role_id is not None:
+        assigned_role = (
+            db.query(Role)
+            .filter(Role.id == user_data.role_id)
+            .first()
+        )
+
+        if not assigned_role:
+            return response(
+                status=False,
+                message="Role not found",
+                data=None,
+            )
+
+        if assigned_role.role not in {"admin", "user", "operator"}:
+            return response(
+                status=False,
+                message="This role is not supported by Login.type",
+                data=None,
+            )
+
+
 
     try:
         if user_data.name is not None:
@@ -213,6 +223,10 @@ def update_user(user_id: UUID,user_data: UpdateUser,db: Session = Depends(get_db
 
         if user_data.phone is not None:
             user.phone = user_data.phone
+
+        if assigned_role is not None:
+            user.role_id = assigned_role.id
+            user.type = assigned_role.role
 
         db.commit()
 

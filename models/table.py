@@ -1,6 +1,7 @@
 import uuid
-from sqlalchemy import Column, Integer, String,Enum,DateTime,func,BigInteger,Boolean,Uuid,Text
+from sqlalchemy import Column, Integer, String,Enum,DateTime,func,BigInteger,Boolean,Uuid,Text,ForeignKey
 from connection.database import Base
+from sqlalchemy.orm import relationship
 
 class Login(Base):
     __tablename__="login"
@@ -16,6 +17,11 @@ class Login(Base):
     is_active=Column(Boolean,default=True,nullable=False)
 
 
+# -------------------------------------------------------------------
+    role_id = Column(Integer, ForeignKey("roles.id"), nullable=True)
+    role = relationship("Role", back_populates="users")
+
+
 class Ticket(Base):
     __tablename__="tickets"
 
@@ -27,3 +33,17 @@ class Ticket(Base):
     created_at=Column(DateTime(timezone=True),server_default=func.now(),nullable=False)
     updated_at = Column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now(),nullable=False)
     is_active=Column(Boolean,default=True,nullable=False)
+
+
+
+
+
+# ----------------------------------------------------
+
+class Role(Base):
+    __tablename__="roles"
+
+    id=Column(Integer,primary_key=True,index=True)
+    role=Column(String(50),nullable=False,unique=True)
+
+    users=relationship("Login",back_populates="role")
