@@ -2,6 +2,7 @@ from connection.database import engine, Base
 from Api.login import router as login_router
 from Api.users import router as user_router
 from Api.tickets import router as ticket_router
+from Api.roles import router as roles_router
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi import FastAPI
@@ -39,6 +40,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(login_router, tags=["Login"])
 app.include_router(user_router,tags=["User"])
 app.include_router(ticket_router, tags=["Tickets"])
+app.include_router(roles_router,tags=["Rolesj"])
 
 
 @app.get("/")
