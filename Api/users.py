@@ -67,6 +67,7 @@ def create_users(user: Create_users, db: Session = Depends(get_db),current_user:
         data=LoginResponse.model_validate(new_user).model_dump(mode="json"),
     )
 
+
 @router.get("/users")
 def fetch_users(
     db: Session = Depends(get_db),
