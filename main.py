@@ -40,7 +40,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(login_router, tags=["Login"])
 app.include_router(user_router,tags=["User"])
 app.include_router(ticket_router, tags=["Tickets"])
-app.include_router(roles_router,tags=["Rolesj"])
+app.include_router(roles_router,tags=["Roles"])
 
 
 @app.get("/")
