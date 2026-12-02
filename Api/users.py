@@ -14,66 +14,6 @@ from connection.auth import get_current_user,require_admin,require_admin_or_oper
 
 router=APIRouter()
 
-# Create User
-# @router.post("/users")
-# def create_users(user: Create_users, db: Session = Depends(get_db),current_user:Login=Depends(require_admin)):
-
-#     # Check username
-#     existing_user = db.query(Login).filter(
-#         Login.username == user.username
-#     ).first()
-
-#     if existing_user:
-#         return response(
-#             status=False,
-#             message="Username already exists",
-#             data=None,
-#         )
-
-#     assigned_role = db.query(Role).filter(Role.id == user.role_id).first()
-
-#     if not assigned_role:
-#         return response(
-#             status=False,
-#             message="User role not found",
-#             data=None,
-#         )
-
-#     if assigned_role.role not in {"admin", "user"}:
-#     return response(
-#         status=False,
-#         message="Only admin and user roles are supported",
-#         data=None,
-#     )
-
-#     new_user = Login(
-#     username=user.username,
-#     password=hash_password(user.password),
-#     name=user.name,
-#     phone=user.phone,
-#     type=assigned_role.role,
-#     role_id=assigned_role.id,
-# )
-
-#     try:
-#         db.add(new_user)
-#         db.commit()
-#         db.refresh(new_user)
-
-#     except Exception as e:
-#         db.rollback()
-#         print("CREATE ERROR:", repr(e))
-#         return response(
-#         status=False,
-#         message="Unable to create users",
-#         data=None,
-#     )
-
-#     return response(
-#         status=True,
-#         message="User created successfully",
-#         data=LoginResponse.model_validate(new_user).model_dump(mode="json"),
-#     )
 
 @router.post("/users")
 def create_users(
@@ -103,10 +43,10 @@ def create_users(
             data=None,
         )
 
-    if assigned_role.role not in {"admin", "user"}:
+    if assigned_role.role not in {"admin", "user","operator"}:
         return response(
             status=False,
-            message="Only admin and user roles are supported",
+            message="Only admin user and  operator roles are supported",
             data=None,
         )
 
@@ -138,7 +78,7 @@ def create_users(
         data=LoginResponse.model_validate(new_user).model_dump(mode="json"),
     )
 
-    
+
 @router.get("/users")
 def fetch_users(
     db: Session = Depends(get_db),
@@ -280,7 +220,7 @@ def update_user(user_id: UUID,user_data: UpdateUser,db: Session = Depends(get_db
                 data=None,
             )
 
-        if assigned_role.role not in {"admin", "user", "operator"}:
+        if assigned_role.role not in {"admin", "user","operator"}:
             return response(
                 status=False,
                 message="This role is not supported by Login.type",

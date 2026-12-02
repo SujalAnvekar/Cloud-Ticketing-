@@ -1,6 +1,7 @@
 from pydantic import BaseModel,Field
 from typing import Literal
 from uuid import UUID
+from Schemas.roles import RoleResponse
 
 class LoginSchema(BaseModel):
     username:str
@@ -12,6 +13,7 @@ class LoginResponse(BaseModel):
     name: str
     phone: int | None = None
     type: Literal["admin", "user", "operator"]
+    role:RoleResponse
 
     model_config = {"from_attributes": True}
 

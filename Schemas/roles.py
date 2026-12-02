@@ -1,4 +1,5 @@
 from pydantic import BaseModel,ConfigDict,Field
+from uuid import UUID
 
 class CreateRole(BaseModel):
     role :str=Field(min_length=1, max_length=50)
@@ -9,5 +10,5 @@ class UpdateRole(BaseModel):
 class RoleResponse(BaseModel):
     model_config=ConfigDict(from_attributes=True)
 
-    id:int
-    role:str
+    id:UUID
+    role_name:str=Field(validation_alias="role")

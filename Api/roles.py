@@ -7,6 +7,7 @@ from connection.database import get_db
 from connection.response import response
 from models.table import Login, Role
 from Schemas.roles import CreateRole, UpdateRole, RoleResponse
+from uuid import UUID
 
 router=APIRouter()
 
@@ -65,7 +66,7 @@ def fetch_roles(
 
 @router.get("/roles/{role_id}")
 def fetch_role(
-    role_id: int,
+    role_id: UUID,
     db: Session = Depends(get_db),
     current_user: Login = Depends(require_admin),
 ):
@@ -83,7 +84,7 @@ def fetch_role(
 
 @router.put("/roles/{role_id}")
 def update_role(
-    role_id: int,
+    role_id: UUID,
     role_data: UpdateRole,
     db: Session = Depends(get_db),
     current_user: Login = Depends(require_admin),
@@ -124,7 +125,7 @@ def update_role(
 
 @router.delete("/roles/{role_id}")
 def delete_role(
-    role_id: int,
+    role_id: UUID,
     db: Session = Depends(get_db),
     current_user: Login = Depends(require_admin),
 ):
