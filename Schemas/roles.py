@@ -11,4 +11,4 @@ class RoleResponse(BaseModel):
     model_config=ConfigDict(from_attributes=True)
 
     id:UUID
-    role_name:str=Field(validation_alias="role")
+    name:str=Field(validation_alias="role")
