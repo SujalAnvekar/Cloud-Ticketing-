@@ -3,6 +3,8 @@ from sqlalchemy import Column, Integer, String,Enum,DateTime,func,BigInteger,Boo
 from connection.database import Base
 from sqlalchemy.orm import relationship
 
+from sqlalchemy import UniqueConstraint
+
 class Login(Base):
     __tablename__="login"
 
@@ -11,7 +13,7 @@ class Login(Base):
     name=Column(String(100),nullable=False)
     phone=Column(BigInteger,nullable=False,unique=True)
     password=Column(String(100),nullable=False)
-    type = Column(Enum("admin","user","operator",name="user_roles"),nullable=False)
+    type = Column(String(50),nullable=False)
     created_at = Column(DateTime(timezone=True),server_default=func.now(),nullable=False)
     updated_at = Column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now(),nullable=False)
     is_active=Column(Boolean,default=True,nullable=False)
@@ -47,3 +49,66 @@ class Role(Base):
     role=Column(String(50),nullable=False,unique=True)
 
     users=relationship("Login",back_populates="role")
+    access_rights = relationship("AccessRights", back_populates="role")
+    created_at=Column(DateTime(timezone=True),server_default=func.now(),nullable=False)
+    updated_at = Column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now(),nullable=False)
+
+
+
+
+class Menu(Base):
+    __tablename__="menus"
+
+    id =Column(Uuid(as_uuid=True),primary_key=True,default=uuid.uuid4,index=True)
+    name=Column(String(100),nullable=False,unique=True)
+
+    access_rights = relationship("AccessRights", back_populates="menu")
+
+    
+
+
+class Permission(Base):
+    __tablename__="permissions"
+
+    id=Column(Uuid(as_uuid=True),primary_key=True,default=uuid.uuid4,index=True)
+    name=Column(String(20),nullable=False,unique=True)
+
+    access_rights = relationship("AccessRights", back_populates="permission")
+
+
+class AccessRights(Base):
+    __tablename__ = "access_rights"
+    __table_args__ = (
+        UniqueConstraint(
+            "role_id",
+            "menu_id",
+            "permission_id",
+            name="uq_role_menu_permission",
+        ),
+    )
+
+    id = Column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        index=True,
+    )
+    role_id = Column(
+        Uuid(as_uuid=True),
+        ForeignKey("roles.id"),
+        nullable=False,
+    )
+    menu_id = Column(
+        Uuid(as_uuid=True),
+        ForeignKey("menus.id"),
+        nullable=False,
+    )
+    permission_id = Column(
+        Uuid(as_uuid=True),
+        ForeignKey("permissions.id"),
+        nullable=False,
+    )
+
+    role = relationship("Role", back_populates="access_rights")
+    menu = relationship("Menu", back_populates="access_rights")
+    permission = relationship("Permission", back_populates="access_rights")

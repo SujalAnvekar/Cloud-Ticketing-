@@ -6,9 +6,9 @@ class Create_users(BaseModel):
     username: str
     password: str
     name: str
-    phone: int | None = Field(default=None, ge=1000000000, le=9999999999,description="10-digit phone number")
+    phone: int = Field(ge=1000000000, le=9999999999,description="10-digit phone number")
 
-    role_id:UUID
+    role_id:UUID | None = None
 
 
 class UserResponse(BaseModel):

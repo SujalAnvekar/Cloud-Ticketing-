@@ -12,7 +12,7 @@ class LoginResponse(BaseModel):
     username: str
     name: str
     phone: int | None = None
-    type: Literal["admin", "user", "operator"]
+    type: str
     role:RoleResponse
 
     model_config = {"from_attributes": True}

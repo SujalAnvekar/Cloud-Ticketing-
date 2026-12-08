@@ -17,7 +17,7 @@ load_dotenv()
 
 # Import database Base and models
 from connection.database import Base
-from models.table import Login
+from models import table 
 
 config = context.config
 

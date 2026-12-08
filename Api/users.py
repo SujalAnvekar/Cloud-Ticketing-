@@ -32,21 +32,20 @@ def create_users(
             data=None,
         )
 
-    assigned_role = db.query(Role).filter(
-        Role.id == user.role_id
-    ).first()
+    if user.role_id is not None:
+        assigned_role=db.query(Role).filter(
+            Role.id==user.role_id
+        ).first()
+    else:
+        assigned_role = db.query(Role).filter(
+            Role.role == "user"
+        ).first()
+
 
     if not assigned_role:
         return response(
             status=False,
             message="Role not found",
-            data=None,
-        )
-
-    if assigned_role.role not in {"admin", "user","operator"}:
-        return response(
-            status=False,
-            message="Only admin user and  operator roles are supported",
             data=None,
         )
 
@@ -184,7 +183,6 @@ def update_user(user_id: UUID,user_data: UpdateUser,db: Session = Depends(get_db
     user = db.query(Login).filter(
         Login.id == user_id,
         Login.is_active.is_(True),
-        # Login.is_active==True
         ).first()
 
     if not user:
@@ -220,15 +218,6 @@ def update_user(user_id: UUID,user_data: UpdateUser,db: Session = Depends(get_db
                 data=None,
             )
 
-        if assigned_role.role not in {"admin", "user","operator"}:
-            return response(
-                status=False,
-                message="This role is not supported by Login.type",
-                data=None,
-            )
-
-
-
     try:
         if user_data.name is not None:
             user.name = user_data.name
@@ -241,6 +230,7 @@ def update_user(user_id: UUID,user_data: UpdateUser,db: Session = Depends(get_db
             user.type = assigned_role.role
 
         db.commit()
+        db.refresh(user)
 
     except IntegrityError:
         db.rollback()
