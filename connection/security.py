@@ -16,7 +16,7 @@ if not SECRET_KEY:
 
 
 ALGORITHM="HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES=30
+ACCESS_TOKEN_EXPIRE_MINUTES=60
 
 # Password Hashing 
 def hash_password(password: str) -> str:
