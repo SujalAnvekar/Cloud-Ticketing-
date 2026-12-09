@@ -68,6 +68,8 @@ class Menu(Base):
     id =Column(Uuid(as_uuid=True),primary_key=True,default=uuid.uuid4,index=True)
     name=Column(String(100),nullable=False,unique=True)
 
+    is_active=Column(Boolean,default=True,nullable=False)
+
     access_rights = relationship("AccessRights", back_populates="menu")
 
     
