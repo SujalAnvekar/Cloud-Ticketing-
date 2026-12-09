@@ -16,7 +16,7 @@ if not SECRET_KEY:
 
 
 ALGORITHM="HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES=60
+ACCESS_TOKEN_EXPIRE_MINUTES=60*24
 
 # Password Hashing 
 def hash_password(password: str) -> str:
@@ -28,7 +28,7 @@ def verify_password(plain_password: str,hashed_password: str) -> bool:
 
 
 # JWT Token 
-def create_access_token(user_id,role:str) -> str:
+def create_access_token(user_id,role:str|None) -> str:
     expire=datetime.now(timezone.utc)+timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )

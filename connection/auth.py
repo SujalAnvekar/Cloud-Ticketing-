@@ -3,10 +3,10 @@ from fastapi.security import  HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from uuid import UUID
 import jwt
-
+from models.table import AccessRights, Login, Menu, Permission, Role
 from connection.database import get_db
 from connection.security import SECRET_KEY,ALGORITHM
-from models.table import Login
+
 
 
 # Read Bearer token from request
@@ -15,66 +15,85 @@ bearer_scheme=HTTPBearer(auto_error=False)
 
 # Get currently logged-in user
 def get_current_user(
-    credentials:HTTPAuthorizationCredentials=Depends(bearer_scheme),
-    db:Session=Depends(get_db)):
-    
-
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail='Token is missing',
-            headers={"WWW-Authenticate": "Bearer"}
+            detail="Token is missing",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token=credentials.credentials
-
     try:
-        payload=jwt.decode(token,SECRET_KEY,algorithms=[ALGORITHM])
-    
-        user_id=payload.get("sub")
-        token_role=payload.get("role")
+        payload = jwt.decode(
+            credentials.credentials,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+        )
 
-        if not user_id or not token_role:
+        user_id = payload.get("sub")
+
+        # The role claim must exist, but its value may be None.
+        if not user_id or "role" not in payload:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User not found",
-                headers={"WWW-Authenticate": "Bearer"}
+                detail="Invalid token",
+                headers={"WWW-Authenticate": "Bearer"},
             )
 
-        user_uuid=UUID(user_id)
+        user_uuid = UUID(user_id)
+        token_role = payload["role"]
 
     except (jwt.InvalidTokenError, ValueError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    
-    # Find active user in database
-    current_user=db.query(Login).filter(
-        Login.id==user_uuid,
-        Login.is_active==True
+    current_user = db.query(Login).filter(
+        Login.id == user_uuid,
+        Login.is_active.is_(True),
     ).first()
 
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-     # Check whether the role has changed since token creation
+    # Role-less users may authenticate, but their token must also have no role.
+    if current_user.role_id is None:
+        if current_user.type is not None or token_role is not None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User role has changed. Please login again.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return current_user
 
-    if current_user.type != token_role:
+    assigned_role = db.query(Role).filter(
+        Role.id == current_user.role_id,
+        Role.is_active.is_(True),
+    ).first()
+
+    if not assigned_role:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User role is inactive. Please contact an administrator.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if current_user.type != assigned_role.role or token_role != assigned_role.role:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User role has changed. Please login again.",
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     return current_user
-
 
 # Check allowed roles
 def require_roles(*allowed_roles):
@@ -94,3 +113,41 @@ def require_roles(*allowed_roles):
 require_admin = require_roles("admin")
 
 require_admin_or_operator = require_roles("admin", "operator")
+
+def require_permission(menu_name: str, permission_name: str):
+    def permission_checker(
+        current_user: Login = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ):
+        if current_user.type == "admin":
+            return current_user
+
+        if current_user.role_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No role is assigned to this user",
+            )
+
+        grant = (
+            db.query(AccessRights.id)
+            .join(Menu, AccessRights.menu_id == Menu.id)
+            .join(Permission, AccessRights.permission_id == Permission.id)
+            .join(Role, AccessRights.role_id == Role.id)
+            .filter(
+                AccessRights.role_id == current_user.role_id,
+                Role.is_active.is_(True),
+                Menu.name == menu_name,
+                Permission.name == permission_name,
+            )
+            .first()
+        )
+
+        if not grant:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission for this action",
+            )
+
+        return current_user
+
+    return permission_checker

@@ -27,7 +27,7 @@ def login_user(data: LoginSchema, db: Session = Depends(get_db)):
             data=None
         )
 
-    if user.type not in ["user", "operator"]:
+    if user.type not in [None,"user", "operator"]:
         return response(
             status=False,
             message="admin cannot access through this",

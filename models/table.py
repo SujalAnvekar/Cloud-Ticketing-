@@ -13,17 +13,17 @@ class Login(Base):
     name=Column(String(100),nullable=False)
     phone=Column(BigInteger,nullable=False,unique=True)
     password=Column(String(100),nullable=False)
-    type = Column(String(50),nullable=False)
+    type = Column(String(50),nullable=True)
     created_at = Column(DateTime(timezone=True),server_default=func.now(),nullable=False)
     updated_at = Column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now(),nullable=False)
     is_active=Column(Boolean,default=True,nullable=False)
 
 
 # -------------------------------------------------------------------
-    role_id = Column(Uuid(as_uuid=True), ForeignKey("roles.id"), nullable=False)
+    role_id = Column(Uuid(as_uuid=True), ForeignKey("roles.id"), nullable=True)
     role = relationship("Role", back_populates="users")
 
-    access_rights=relationship("AccessRights",back_populates="user",cascade="all,delete-orphan")
+    # access_rights=relationship("AccessRights",back_populates="user",cascade="all,delete-orphan")
 
 
 class Ticket(Base):
@@ -55,7 +55,9 @@ class Role(Base):
     created_at=Column(DateTime(timezone=True),server_default=func.now(),nullable=False)
     updated_at = Column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now(),nullable=False)
 
-    access_rights = relationship("AccessRights", back_populates="role")
+    is_active=Column(Boolean,default=True,nullable=False)
+
+    access_rights = relationship("AccessRights", back_populates="role",cascade="all, delete-orphan",)
 
 
 
@@ -84,43 +86,27 @@ class AccessRights(Base):
     __tablename__ = "access_rights"
     __table_args__ = (
         UniqueConstraint(
-            "user_id",
+            "role_id",
             "menu_id",
             "permission_id",
-            name="uq_user_menu_permission",
+            name="uq_role_menu_permission",
         ),
     )
 
-    id = Column(
-        Uuid(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
-        index=True,
-    )
+    id = Column(Uuid(as_uuid=True),primary_key=True,default=uuid.uuid4,index=True,)
     # In AccessRights
-    role_id = Column(
-    Uuid(as_uuid=True),
-    ForeignKey("roles.id"),
-    nullable=False,
-    )
+    role_id = Column(Uuid(as_uuid=True),ForeignKey("roles.id"),nullable=False,)
 
     role = relationship("Role", back_populates="access_rights")
-    user_id = Column(
-        Uuid(as_uuid=True),
-        ForeignKey("login.id"),
-        nullable=False,
-    )
-    menu_id = Column(
-        Uuid(as_uuid=True),
-        ForeignKey("menus.id"),
-        nullable=False,
-    )
-    permission_id = Column(
-        Uuid(as_uuid=True),
-        ForeignKey("permissions.id"),
-        nullable=False,
-    )
+    # user_id = Column(
+    #     Uuid(as_uuid=True),
+    #     ForeignKey("login.id"),
+    #     nullable=False,
+    # )
 
-    user = relationship("Login", back_populates="access_rights")
+    menu_id = Column(Uuid(as_uuid=True),ForeignKey("menus.id"),nullable=False,)
+    permission_id = Column(Uuid(as_uuid=True),ForeignKey("permissions.id"),nullable=False,)
+
+    # user = relationship("Login", back_populates="access_rights")
     menu = relationship("Menu", back_populates="access_rights")
     permission = relationship("Permission", back_populates="access_rights")
