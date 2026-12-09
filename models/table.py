@@ -23,6 +23,8 @@ class Login(Base):
     role_id = Column(Uuid(as_uuid=True), ForeignKey("roles.id"), nullable=False)
     role = relationship("Role", back_populates="users")
 
+    access_rights=relationship("AccessRights",back_populates="user",cascade="all,delete-orphan")
+
 
 class Ticket(Base):
     __tablename__="tickets"
@@ -49,9 +51,11 @@ class Role(Base):
     role=Column(String(50),nullable=False,unique=True)
 
     users=relationship("Login",back_populates="role")
-    access_rights = relationship("AccessRights", back_populates="role")
+    # access_rights = relationship("AccessRights", back_populates="role")
     created_at=Column(DateTime(timezone=True),server_default=func.now(),nullable=False)
     updated_at = Column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now(),nullable=False)
+
+    access_rights = relationship("AccessRights", back_populates="role")
 
 
 
@@ -80,10 +84,10 @@ class AccessRights(Base):
     __tablename__ = "access_rights"
     __table_args__ = (
         UniqueConstraint(
-            "role_id",
+            "user_id",
             "menu_id",
             "permission_id",
-            name="uq_role_menu_permission",
+            name="uq_user_menu_permission",
         ),
     )
 
@@ -93,9 +97,17 @@ class AccessRights(Base):
         default=uuid.uuid4,
         index=True,
     )
+    # In AccessRights
     role_id = Column(
+    Uuid(as_uuid=True),
+    ForeignKey("roles.id"),
+    nullable=False,
+    )
+
+    role = relationship("Role", back_populates="access_rights")
+    user_id = Column(
         Uuid(as_uuid=True),
-        ForeignKey("roles.id"),
+        ForeignKey("login.id"),
         nullable=False,
     )
     menu_id = Column(
@@ -109,6 +121,6 @@ class AccessRights(Base):
         nullable=False,
     )
 
-    role = relationship("Role", back_populates="access_rights")
+    user = relationship("Login", back_populates="access_rights")
     menu = relationship("Menu", back_populates="access_rights")
     permission = relationship("Permission", back_populates="access_rights")
