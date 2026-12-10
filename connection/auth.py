@@ -7,6 +7,8 @@ from models.table import AccessRights, Login, Menu, Permission, Role
 from connection.database import get_db
 from connection.security import SECRET_KEY,ALGORITHM
 
+from fastapi import Request
+from sqlalchemy import func
 
 
 # Read Bearer token from request
@@ -151,3 +153,82 @@ def require_permission(menu_name: str, permission_name: str):
         return current_user
 
     return permission_checker
+
+
+METHOD_PERMISSION = {
+    "GET": "read",
+    "HEAD": "read",
+    "POST": "create",
+    "PUT": "update",
+    "PATCH": "update",
+    "DELETE": "delete",
+}
+
+
+def require_route_permission(
+    request: Request,
+    current_user: Login = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Admins bypass menu-permission checks.
+    if current_user.type == "admin":
+        return current_user
+
+    route= request.scope.get("route")
+    route_path=getattr(route,"path","")
+
+    if request.method == "GET" and route_path.rstrip("/").endswith("/users"):
+        return current_user
+
+    if current_user.role_id is None:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    # route = request.scope.get("route")
+    # route_path = getattr(route, "path", "")
+
+    # Example: /api/v1/tickets/{ticket_id} -> ["api", "v1", "tickets"]
+    path_segments = [
+        part.lower()
+        for part in route_path.split("/")
+        if part and not part.startswith("{")
+    ]
+
+    menu = (
+        db.query(Menu)
+        .filter(
+            func.lower(Menu.name).in_(path_segments),
+            Menu.is_active.is_(True),
+        )
+        .first()
+    )
+
+    permission_name = METHOD_PERMISSION.get(request.method)
+
+    if menu is None or permission_name is None:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    permission = (
+        db.query(Permission)
+        .filter(func.lower(Permission.name) == permission_name)
+        .first()
+    )
+
+    if permission is None:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    grant = (
+        db.query(AccessRights.id)
+        .join(Role, AccessRights.role_id == Role.id)
+        .filter(
+            AccessRights.role_id == current_user.role_id,
+            AccessRights.menu_id == menu.id,
+            AccessRights.permission_id == permission.id,
+            Role.is_active.is_(True),
+        )
+        .first()
+    )
+
+    if grant is None:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    return current_user

@@ -12,6 +12,8 @@ from fastapi import Depends,Request
 from connection.auth import get_current_user
 from models.table import Login
 
+from connection.auth import require_route_permission
+
 app = FastAPI()
 
 
@@ -37,12 +39,18 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
 # Create PostgreSQL table
 Base.metadata.create_all(bind=engine)
-
 app.include_router(login_router, tags=["Login"])
-app.include_router(user_router,tags=["User"])
-app.include_router(ticket_router, tags=["Tickets"])
-app.include_router(roles_router,tags=["Roles"])
-app.include_router(menus_router,tags=["Menus"])
+
+app.include_router(user_router,tags=["User"],dependencies=[Depends(require_route_permission)],)
+app.include_router(ticket_router,tags=["Tickets"],dependencies=[Depends(require_route_permission)],)
+app.include_router(roles_router,tags=["Roles"],dependencies=[Depends(require_route_permission)],)
+app.include_router(menus_router,tags=["Menus"],dependencies=[Depends(require_route_permission)],)
+
+# app.include_router(login_router, tags=["Login"])
+# app.include_router(user_router,tags=["User"])
+# app.include_router(ticket_router, tags=["Tickets"])
+# app.include_router(roles_router,tags=["Roles"])
+# app.include_router(menus_router,tags=["Menus"])
 
 
 
