@@ -79,6 +79,71 @@ def create_users(
 
 
 
+# @router.get("/users")
+# def fetch_users(
+#     db: Session = Depends(get_db),
+#     current_user: Login = Depends(get_current_user),
+# ):
+#     if current_user.type == "admin":
+#         users = (
+#             db.query(Login)
+#             .filter(
+#                 or_(Login.type != "admin", Login.type.is_(None)),
+#                 Login.is_active.is_(True),
+#             )
+#             .order_by(Login.id.asc())
+#             .all()
+#         )
+
+#         return response(
+#             status=True,
+#             message="Users fetched successfully",
+#             data=[
+#                 UserResponse.model_validate(user).model_dump(mode="json")
+#                 for user in users
+#             ],
+#         )
+
+#     if current_user.type in ("user", None):
+#         return response(
+#             status=True,
+#             message="User details fetched successfully",
+#             data=UserResponse.model_validate(current_user).model_dump(
+#                 mode="json"
+#             ),
+#         )
+
+#     raise HTTPException(
+#         status_code=403,
+#         detail="You are not authorized to access this endpoint",
+#     )
+
+# @router.get("/users/{user_id}")
+# def fetch_single_user(
+#     user_id: UUID,
+#     db: Session = Depends(get_db),
+#     current_user: Login = Depends(get_current_user),
+# ):
+#     if current_user.type != "admin" and current_user.id != user_id:
+#         raise HTTPException(
+#             status_code=403,
+#             detail="You can only access your own details",
+#         )
+
+#     user = db.query(Login).filter(
+#         Login.id == user_id,
+#         Login.is_active.is_(True),
+#     ).first()
+
+#     if not user:
+#         return response(status=False, message="User not found", data=None)
+
+#     return response(
+#         status=True,
+#         message="User details fetched successfully",
+#         data=UserResponse.model_validate(user).model_dump(mode="json"),
+#     )
+
 @router.get("/users")
 def fetch_users(
     db: Session = Depends(get_db),
@@ -104,18 +169,10 @@ def fetch_users(
             ],
         )
 
-    if current_user.type in ("user", None):
-        return response(
-            status=True,
-            message="User details fetched successfully",
-            data=UserResponse.model_validate(current_user).model_dump(
-                mode="json"
-            ),
-        )
-
-    raise HTTPException(
-        status_code=403,
-        detail="You are not authorized to access this endpoint",
+    return response(
+        status=True,
+        message="User details fetched successfully",
+        data=UserResponse.model_validate(current_user).model_dump(mode="json"),
     )
 
 @router.get("/users/{user_id}")
@@ -124,19 +181,21 @@ def fetch_single_user(
     db: Session = Depends(get_db),
     current_user: Login = Depends(get_current_user),
 ):
-    if current_user.type != "admin" and current_user.id != user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="You can only access your own details",
+    user = (
+        db.query(Login)
+        .filter(
+            Login.id == user_id,
+            Login.is_active.is_(True),
         )
-
-    user = db.query(Login).filter(
-        Login.id == user_id,
-        Login.is_active.is_(True),
-    ).first()
+        .first()
+    )
 
     if not user:
-        return response(status=False, message="User not found", data=None)
+        return response(
+            status=False,
+            message="User not found",
+            data=None,
+        )
 
     return response(
         status=True,

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from connection.auth import require_admin
+from connection.auth import get_current_user, require_admin
 from connection.database import get_db
 from connection.response import response
 from models.table import AccessRights, Login, Menu, Permission, Role
@@ -124,10 +124,28 @@ def create_role(
     )
 
 
+# @router.get("/roles")
+# def fetch_roles(
+#     db: Session = Depends(get_db),
+#     current_user: Login = Depends(require_admin),
+# ):
+#     roles = (
+#         db.query(Role)
+#         .filter(Role.is_active.is_(True))
+#         .order_by(Role.id.asc())
+#         .all()
+#     )
+
+#     return response(
+#         status=True,
+#         message="Roles fetched successfully",
+#         data=[build_role_response(db, role) for role in roles],
+#     )
+
 @router.get("/roles")
 def fetch_roles(
     db: Session = Depends(get_db),
-    current_user: Login = Depends(require_admin),
+    current_user: Login = Depends(get_current_user),
 ):
     roles = (
         db.query(Role)
@@ -142,25 +160,54 @@ def fetch_roles(
         data=[build_role_response(db, role) for role in roles],
     )
 
+
 @router.get("/roles/{role_id}")
 def fetch_role(
     role_id: UUID,
     db: Session = Depends(get_db),
-    current_user: Login = Depends(require_admin),
+    current_user: Login = Depends(get_current_user),
 ):
     role = (
         db.query(Role)
-        .filter(Role.id == role_id, Role.is_active.is_(True))
+        .filter(
+            Role.id == role_id,
+            Role.is_active.is_(True),
+        )
         .first()
     )
+
     if not role:
-        return response(status=False, message="Role not found", data=None)
+        return response(
+            status=False,
+            message="Role not found",
+            data=None,
+        )
 
     return response(
         status=True,
         message="Role fetched successfully",
         data=build_role_response(db, role),
     )
+
+# @router.get("/roles/{role_id}")
+# def fetch_role(
+#     role_id: UUID,
+#     db: Session = Depends(get_db),
+#     current_user: Login = Depends(require_admin),
+# ):
+#     role = (
+#         db.query(Role)
+#         .filter(Role.id == role_id, Role.is_active.is_(True))
+#         .first()
+#     )
+#     if not role:
+#         return response(status=False, message="Role not found", data=None)
+
+#     return response(
+#         status=True,
+#         message="Role fetched successfully",
+#         data=build_role_response(db, role),
+    # )
 
 @router.put("/roles/{role_id}")
 def update_role(
