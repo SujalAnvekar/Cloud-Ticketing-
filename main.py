@@ -46,11 +46,6 @@ app.include_router(ticket_router,tags=["Tickets"],dependencies=[Depends(require_
 app.include_router(roles_router,tags=["Roles"],dependencies=[Depends(require_route_permission)],)
 app.include_router(menus_router,tags=["Menus"],dependencies=[Depends(require_route_permission)],)
 
-# app.include_router(login_router, tags=["Login"])
-# app.include_router(user_router,tags=["User"])
-# app.include_router(ticket_router, tags=["Tickets"])
-# app.include_router(roles_router,tags=["Roles"])
-# app.include_router(menus_router,tags=["Menus"])
 
 
 
@@ -58,12 +53,3 @@ app.include_router(menus_router,tags=["Menus"],dependencies=[Depends(require_rou
 def home():
     return {"message": "FastAPI is running!"}
 
-
-
-# @app.get("/test-auth")
-# def test_auth(current_user: Login = Depends(get_current_user)):
-#     return {
-#         "message": "Authentication successful",
-#         "username": current_user.username,
-#         "role": current_user.type
-#     }

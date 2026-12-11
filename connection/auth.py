@@ -1,21 +1,19 @@
-from fastapi import Depends,HTTPException,status
-from fastapi.security import  HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
 from uuid import UUID
+
 import jwt
-from models.table import AccessRights, Login, Menu, Permission, Role
-from connection.database import get_db
-from connection.security import SECRET_KEY,ALGORITHM
-
-from fastapi import Request
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from connection.database import get_db
+from connection.security import SECRET_KEY, ALGORITHM
+from models.table import AccessRights, Login, Menu, Permission, Role
 
 
-# Read Bearer token from request
-bearer_scheme=HTTPBearer(auto_error=False)
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
-# Get currently logged-in user
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
@@ -36,7 +34,7 @@ def get_current_user(
 
         user_id = payload.get("sub")
 
-        # The role claim must exist, but its value may be None.
+        # The role claim must exist, but its value can be None.
         if not user_id or "role" not in payload:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -54,10 +52,14 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    current_user = db.query(Login).filter(
-        Login.id == user_uuid,
-        Login.is_active.is_(True),
-    ).first()
+    current_user = (
+        db.query(Login)
+        .filter(
+            Login.id == user_uuid,
+            Login.is_active.is_(True),
+        )
+        .first()
+    )
 
     if not current_user:
         raise HTTPException(
@@ -66,7 +68,7 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Role-less users may authenticate, but their token must also have no role.
+    # Roleless users may authenticate, but their token must also have no role.
     if current_user.role_id is None:
         if current_user.type is not None or token_role is not None:
             raise HTTPException(
@@ -76,10 +78,14 @@ def get_current_user(
             )
         return current_user
 
-    assigned_role = db.query(Role).filter(
-        Role.id == current_user.role_id,
-        Role.is_active.is_(True),
-    ).first()
+    assigned_role = (
+        db.query(Role)
+        .filter(
+            Role.id == current_user.role_id,
+            Role.is_active.is_(True),
+        )
+        .first()
+    )
 
     if not assigned_role:
         raise HTTPException(
@@ -88,7 +94,10 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if current_user.type != assigned_role.role or token_role != assigned_role.role:
+    if (
+        current_user.type != assigned_role.role
+        or token_role != assigned_role.role
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User role has changed. Please login again.",
@@ -97,33 +106,28 @@ def get_current_user(
 
     return current_user
 
-# Check allowed roles
+
 def require_roles(*allowed_roles):
     def role_checker(current_user: Login = Depends(get_current_user)):
         if current_user.type not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="You are not authorized to perform this action"
+                detail="You are not authorized to perform this action",
             )
-
         return current_user
 
     return role_checker
 
 
-# Convenient role dependencies
 require_admin = require_roles("admin")
-
 require_admin_or_operator = require_roles("admin", "operator")
+
 
 def require_permission(menu_name: str, permission_name: str):
     def permission_checker(
         current_user: Login = Depends(get_current_user),
         db: Session = Depends(get_db),
     ):
-        if current_user.type == "admin":
-            return current_user
-
         if current_user.role_id is None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -170,23 +174,20 @@ def require_route_permission(
     current_user: Login = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    # Admins bypass menu-permission checks.
-    if current_user.type == "admin":
-        return current_user
+    route = request.scope.get("route")
+    route_path = getattr(route, "path", "")
 
-    route= request.scope.get("route")
-    route_path=getattr(route,"path","")
-
-    if request.method == "GET" and route_path.rstrip("/").endswith("/users"):
+    # Non-admin users can fetch their own details through GET /users.
+    if (
+        current_user.type != "admin"
+        and request.method == "GET"
+        and route_path.rstrip("/").endswith("/users")
+    ):
         return current_user
 
     if current_user.role_id is None:
         raise HTTPException(status_code=403, detail="Access denied")
 
-    # route = request.scope.get("route")
-    # route_path = getattr(route, "path", "")
-
-    # Example: /api/v1/tickets/{ticket_id} -> ["api", "v1", "tickets"]
     path_segments = [
         part.lower()
         for part in route_path.split("/")
