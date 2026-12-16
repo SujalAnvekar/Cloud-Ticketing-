@@ -177,6 +177,12 @@ def require_route_permission(
     route = request.scope.get("route")
     route_path = getattr(route, "path", "")
 
+    # if (
+    #     request.method == "GET"
+    #     and route_path.rstrip("/").endswith("/users/me/access")
+    # ):
+    #     return current_user
+
     # Non-admin users can fetch their own details through GET /users.
     if (
         current_user.type != "admin"
@@ -204,7 +210,6 @@ def require_route_permission(
     )
 
     permission_name = METHOD_PERMISSION.get(request.method)
-
     if menu is None or permission_name is None:
         raise HTTPException(status_code=403, detail="Access denied")
 
@@ -213,7 +218,6 @@ def require_route_permission(
         .filter(func.lower(Permission.name) == permission_name)
         .first()
     )
-
     if permission is None:
         raise HTTPException(status_code=403, detail="Access denied")
 
@@ -228,7 +232,6 @@ def require_route_permission(
         )
         .first()
     )
-
     if grant is None:
         raise HTTPException(status_code=403, detail="Access denied")
 

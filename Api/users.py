@@ -7,7 +7,7 @@ from connection.auth import get_current_user, require_admin
 from connection.database import get_db
 from connection.response import response
 from connection.security import hash_password
-from models.table import Login, Role
+from models.table import Login, Role,AccessRights,Menu,Permission
 from Schemas.users import Create_users, UpdateUser, UserResponse
 from uuid import UUID
 
