@@ -8,11 +8,13 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi import FastAPI
 
-from fastapi import Depends,Request
+from fastapi import Depends,Request,HTTPException
 from connection.auth import get_current_user
 from models.table import Login
 
 from connection.auth import require_route_permission
+
+from connection.response import response
 
 app = FastAPI()
 
@@ -36,6 +38,17 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
         }
     )
 
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=response(
+            status=False,
+            message=str(exc.detail),
+            data=None,
+        ),
+        headers=exc.headers,
+    )
 
 # Create PostgreSQL table
 Base.metadata.create_all(bind=engine)
